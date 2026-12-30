@@ -20,8 +20,19 @@ jobs:
       - uses: actions/checkout@v4
       - name: Unzip demos
         run: |
-          mkdir -p _site
-          unzip -q publish-ready.zip -d _site
+          mkdir -p _site _extract
+          unzip -l publish-ready.zip | head -30
+          unzip -o -q publish-ready.zip -d _extract || echo "unzip exit: $?"
+          echo "Extracted top level:"
+          ls -la _extract | head -30
+          if [ -f _extract/index.html ]; then
+            cp -a _extract/. _site/
+          else
+            inner=$(find _extract -mindepth 2 -maxdepth 2 -name index.html | head -1)
+            echo "Inner index: $inner"
+            test -n "$inner"
+            cp -a "$(dirname "$inner")/." _site/
+          fi
           test -f _site/index.html
           echo "Top-level entries: $(find _site -mindepth 1 -maxdepth 1 | wc -l)"
           echo "Demo folders: $(find _site -mindepth 1 -maxdepth 1 -type d | wc -l)"
